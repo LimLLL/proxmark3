@@ -13,13 +13,13 @@ jobs:
         run: |
           brew install readline jansson libusb pkg-config arm-none-eabi-gcc
 
-      - name: Build firmware
+      - name: Build firmware for PM3 Generic 512KB
         run: |
-          make -j$(sysctl -n hw.logicalcpu) bootrom fullimage
+          make -j$(sysctl -n hw.logicalcpu) PLATFORM=PM3GENERIC PLATFORM_SIZE=512 bootrom fullimage
 
       - name: Build client
         run: |
-          make -j$(sysctl -n hw.logicalcpu) client
+          make -j$(sysctl -n hw.logicalcpu) PLATFORM=PM3GENERIC client
 
       - name: Package everything
         run: |
@@ -32,7 +32,6 @@ jobs:
           cp -r client/resources dist/proxmark3/ 2>/dev/null || true
           cp -r client/pyscripts dist/proxmark3/ 2>/dev/null || true
           
-          # Bundle dylibs
           mkdir -p dist/proxmark3/lib
           for lib in $(otool -L dist/proxmark3/proxmark3 | grep /opt/homebrew | awk '{print $1}'); do
             cp "$lib" dist/proxmark3/lib/
