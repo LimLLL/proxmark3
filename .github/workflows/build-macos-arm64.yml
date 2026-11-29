@@ -11,7 +11,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          brew install readline jansson libusb pkg-config arm-none-eabi-gcc
+          brew install readline jansson libusb pkg-config arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils
 
       - name: Build firmware for PM3 Generic 512KB
         run: |
