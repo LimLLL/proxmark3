@@ -11,7 +11,11 @@ jobs:
 
       - name: Install dependencies
         run: |
-          brew install readline jansson libusb pkg-config arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils
+          brew update || true
+          brew trust rfidresearchgroup/proxmark3 || true
+          brew tap RfidResearchGroup/proxmark3
+          brew install readline jansson libusb pkg-config RfidResearchGroup/proxmark3/arm-none-eabi-gcc
+        continue-on-error: false
 
       - name: Build firmware for PM3 Generic 512KB
         run: |
