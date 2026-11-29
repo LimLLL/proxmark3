@@ -15,11 +15,21 @@ jobs:
           brew trust rfidresearchgroup/proxmark3 || true
           brew tap RfidResearchGroup/proxmark3
           brew install readline jansson libusb pkg-config RfidResearchGroup/proxmark3/arm-none-eabi-gcc
-        continue-on-error: false
 
-      - name: Build firmware for PM3 Generic 512KB
+      - name: Build 256KB firmware
+        run: |
+          make -j$(sysctl -n hw.logicalcpu) PLATFORM=PM3GENERIC PLATFORM_SIZE=256 bootrom fullimage
+          mkdir -p fw256
+          cp bootrom/obj/bootrom.elf fw256/
+          cp armsrc/obj/fullimage.elf fw256/
+          make clean
+
+      - name: Build 512KB firmware
         run: |
           make -j$(sysctl -n hw.logicalcpu) PLATFORM=PM3GENERIC PLATFORM_SIZE=512 bootrom fullimage
+          mkdir -p fw512
+          cp bootrom/obj/bootrom.elf fw512/
+          cp armsrc/obj/fullimage.elf fw512/
 
       - name: Build client
         run: |
@@ -27,10 +37,10 @@ jobs:
 
       - name: Package everything
         run: |
-          mkdir -p dist/proxmark3
+          mkdir -p dist/proxmark3/fw256 dist/proxmark3/fw512
           cp client/proxmark3 dist/proxmark3/
-          cp bootrom/obj/bootrom.elf dist/proxmark3/
-          cp armsrc/obj/fullimage.elf dist/proxmark3/
+          cp fw256/* dist/proxmark3/fw256/
+          cp fw512/* dist/proxmark3/fw512/
           cp -r client/luascripts dist/proxmark3/ 2>/dev/null || true
           cp -r client/dictionaries dist/proxmark3/ 2>/dev/null || true
           cp -r client/resources dist/proxmark3/ 2>/dev/null || true
@@ -54,9 +64,8 @@ jobs:
       - name: Verify
         run: |
           file dist/proxmark3/proxmark3
-          file dist/proxmark3/bootrom.elf
-          file dist/proxmark3/fullimage.elf
-          ls -lh dist/proxmark3/
+          ls -lh dist/proxmark3/fw256/
+          ls -lh dist/proxmark3/fw512/
 
       - uses: actions/upload-artifact@v4
         with:
