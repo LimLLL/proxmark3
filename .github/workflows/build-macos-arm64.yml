@@ -1,0 +1,55 @@
+name: Build macOS ARM64
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          brew install readline jansson libusb pkg-config
+
+      - name: Build client only
+        run: |
+          make clean
+          make -j$(sysctl -n hw.logicalcpu) client
+
+      - name: Package binary
+        run: |
+          mkdir -p dist/proxmark3
+          cp client/proxmark3 dist/proxmark3/
+          cp -r client/luascripts dist/proxmark3/ 2>/dev/null || true
+          cp -r client/dictionaries dist/proxmark3/ 2>/dev/null || true
+          cp -r client/resources dist/proxmark3/ 2>/dev/null || true
+          cp -r client/pyscripts dist/proxmark3/ 2>/dev/null || true
+          
+          # Bundle dylibs
+          mkdir -p dist/proxmark3/lib
+          for lib in $(otool -L dist/proxmark3/proxmark3 | grep /opt/homebrew | awk '{print $1}'); do
+            cp "$lib" dist/proxmark3/lib/
+            install_name_tool -change "$lib" "@executable_path/lib/$(basename $lib)" dist/proxmark3/proxmark3
+          done
+          
+          # Fix dylib cross-references
+          for dylib in dist/proxmark3/lib/*.dylib; do
+            for dep in $(otool -L "$dylib" | grep /opt/homebrew | awk '{print $1}'); do
+              if [ -f "dist/proxmark3/lib/$(basename $dep)" ]; then
+                install_name_tool -change "$dep" "@executable_path/lib/$(basename $dep)" "$dylib"
+              fi
+            done
+            install_name_tool -id "@executable_path/lib/$(basename $dylib)" "$dylib"
+          done
+
+      - name: Verify binary
+        run: |
+          file dist/proxmark3/proxmark3
+          otool -L dist/proxmark3/proxmark3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proxmark3-macos-arm64
+          path: dist/proxmark3/
