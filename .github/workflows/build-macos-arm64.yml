@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +27,7 @@ jobs:
           cp -r client/resources dist/proxmark3/ 2>/dev/null || true
           cp -r client/pyscripts dist/proxmark3/ 2>/dev/null || true
           
-          # Bundle dylibs
+          # Bundle dylibs so binary is self-contained
           mkdir -p dist/proxmark3/lib
           for lib in $(otool -L dist/proxmark3/proxmark3 | grep /opt/homebrew | awk '{print $1}'); do
             cp "$lib" dist/proxmark3/lib/
